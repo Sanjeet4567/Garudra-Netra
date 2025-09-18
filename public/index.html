@@ -3,21 +3,840 @@
 
 <head>
     <meta charset="utf-8">
-    <title>GCS Demo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GarudraNetra GCS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #3f51b5;
+            --primary-light: #757de            <!-- Telemetry -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-satellite-dish"></i> Ground Telemetry</h2>
+                    <div id="telemetry-timestamp"></div>
+                </div>
+                <div id="telemetry-container">
+                    <!-- Enhanced telemetry display will be inserted here -->
+                </div>
+                
+                <!-- Legacy table for basic telemetry (required by JavaScript) -->
+                <div class="card-header collapsible" id="legacy-telemetry-header" style="margin-top: 20px;">
+                    <h3><i class="fas fa-table"></i> Basic Telemetry Table <i class="fas fa-chevron-down collapse-icon"></i></h3>
+                </div>
+                <div class="collapsible-content" id="legacy-telemetry-content" style="display: none;">
+                    <table id="telemetry-table">
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>     --primary-dark: #002984;
+            --accent: #ff4081;
+            --text: #212121;
+            --text-light: #757575;
+            --card-bg: #ffffff;
+            --bg: #f5f5f5;
+            --success: #4caf50;
+            --warning: #ff9800;
+            --danger: #f44336;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: var(--bg);
+            margin: 0;
+            padding: 0;
+            color: var(--text);
+        }
+
+        .header {
+            background: var(--primary);
+            color: white;
+            padding: 16px 24px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-weight: 500;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .logo {
+            margin-right: 12px;
+            font-size: 24px;
+        }
+
+        .main-content {
+            padding: 24px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+
+        .video-card {
+            grid-row: span 2;
+        }
+
+        .video-container {
+            position: relative;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .detection-stream {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 8px;
+        }
+
+        .video-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+        }
+
+        .overlay-info {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .video-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 0.75rem;
+        }
+
+        .video-status {
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: var(--success);
+            color: white;
+        }
+
+        .video-status.offline {
+            background: var(--danger);
+        }
+
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            
+            .video-card {
+                grid-row: span 1;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+            padding: 20px;
+            transition: all 0.3s cubic-bezier(.25, .8, .25, 1);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:hover {
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16), 0 3px 6px rgba(0, 0, 0, 0.23);
+        }
+
+        .card-header {
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-header h2 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+        }
+
+        .card-header h2 i {
+            margin-right: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        th {
+            font-weight: 500;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .conf-high {
+            color: var(--success);
+            font-weight: 500;
+        }
+
+        .conf-medium {
+            color: var(--warning);
+            font-weight: 500;
+        }
+
+        .conf-low {
+            color: var(--danger);
+            font-weight: 500;
+        }
+
+        .conf-bar {
+            width: 100px;
+            height: 8px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+
+        .conf-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--danger), var(--warning), var(--success));
+            transition: width 0.3s ease;
+        }
+
+        .detection-class {
+            background: var(--primary);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .track-id {
+            background: var(--accent);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            font-family: monospace;
+        }
+
+        .bbox-info {
+            font-family: monospace;
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+
+        .bbox-info div {
+            margin: 2px 0;
+        }
+
+        .battery-high {
+            color: var(--success);
+        }
+
+        .battery-low {
+            color: var(--danger);
+        }
+
+        #canvas {
+            border: none;
+            background: transparent;
+            margin-top: 16px;
+            display: block;
+        }
+
+        #log {
+            display: none;
+            margin-top: 20px;
+            background: #2d2d2d;
+            color: #f8f8f8;
+            padding: 12px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 4px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.3s;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn i {
+            margin-right: 6px;
+        }
+
+        .btn:hover {
+            background: var(--primary-light);
+        }
+
+        .stream-container {
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            flex-grow: 1;
+        }
+
+        .stream-item h3 {
+            margin: 0 0 8px 0;
+            font-weight: 500;
+            color: var(--text);
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .stream-item h3 i {
+            margin-right: 8px;
+            color: var(--primary);
+        }
+
+        img.stream {
+            width: 100%;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+            background: #000;
+            display: block;
+        }
+
+        .stream-status {
+            display: inline-block;
+            font-size: 0.8rem;
+            margin-left: 8px;
+            padding: 2px 6px;
+            border-radius: 12px;
+            background: var(--success);
+            color: white;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 16px;
+            color: var(--text-light);
+            font-size: 0.8rem;
+            margin-top: 24px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .header-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            font-size: 0.8rem;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 8px;
+            border-radius: 16px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            margin-right: 6px;
+            transition: all 0.3s ease;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .collapsible {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .collapsible:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .collapsible-content {
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .collapsible-content.collapsed {
+            max-height: 0;
+            opacity: 0;
+            margin-top: 0;
+        }
+
+        .collapsible .collapse-icon {
+            transition: transform 0.3s ease;
+            margin-left: 8px;
+        }
+
+        .collapsible.collapsed .collapse-icon {
+            transform: rotate(-90deg);
+        }
+    </style>
 </head>
 
 <body>
-    <h1>GCS Demo</h1>
-    <div id="log" style="white-space:pre; height:600px; overflow:auto; border:1px solid #ddd;"></div>
-    <script src="/socket.io/socket.io.js"></script>
-    <script>
-        const socket = io();
-        const log = document.getElementById('log');
-        socket.on('message', (m) => {
-            const txt = JSON.stringify(m, null, 2);
-            log.innerText = txt + "\n\n" + log.innerText;
-        });
-    </script>
+    <div class="header">
+        <h1><i class="fas fa-satellite logo"></i> GarudraNetra Ground Control Station</h1>
+        <div class="header-info">
+            <div class="status-indicator" id="telemetry-status">
+                <div class="status-dot"></div>
+                <span>Live Telemetry</span>
+            </div>
+            <div class="status-indicator" id="detection-status">
+                <div class="status-dot"></div>
+                <span>YOLO Detection</span>
+            </div>
+            <div class="status-indicator" id="connection-status">
+                <div class="status-dot"></div>
+                <span>Connected</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <script>
+            // ✅ Define your IPs here
+            const JETSON_IP = "10.2.61.2";   // Jetson running web_video_server
+            const GCS_IP = "localhost";         // GCS server (frontend) address
+            // const GCS_IP = "10.204.19.196"; // avoid this, becoz it keeps changing
+
+            // Build video URLs
+            const CAMERA_STREAM = `http://${JETSON_IP}:8080/stream?topic=/camera/image_raw`;
+        </script>
+
+        <div class="container">
+            <!-- Live Detection Video -->
+            <div class="card video-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-video"></i> Live YOLO Detection</h2>
+                    <div class="video-controls">
+                        <button id="toggle-video" class="btn btn-small">
+                            <i class="fas fa-pause"></i> Pause
+                        </button>
+                        <span class="video-status" id="video-status">Live</span>
+                    </div>
+                </div>
+                <div class="video-container">
+                    <img id="detection-video" class="detection-stream" src="http://localhost:8081/video_feed" alt="YOLO Detection Stream">
+                    <div class="video-overlay">
+                        <div class="overlay-info">
+                            <span id="detection-count">0 objects detected</span>
+                            <span id="fps-counter">0 FPS</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detection Data -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-search"></i> Detection Data</h2>
+                </div>
+                <table id="detection-table">
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <!-- Telemetry -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-satellite-dish"></i> Ground Telemetry</h2>
+                    <div id="telemetry-timestamp"></div>
+                </div>
+                <div id="telemetry-container">
+                    <!-- Enhanced telemetry display will be inserted here -->
+                </div>
+            
+            <!-- Object Detection Dashboard will be inserted here by dashboard.js -->
+            
+            <!-- Raw Video Streams -->
+            <div class="card">
+                <div class="card-header collapsible" id="raw-streams-header">
+                    <h2><i class="fas fa-camera"></i> Raw Video Streams <i class="fas fa-chevron-down collapse-icon"></i></h2>
+                </div>
+                <div class="stream-container collapsible-content" id="raw-streams-content">
+                    <div class="stream-item">
+                        <h3><i class="fas fa-camera"></i> Raw Camera <span class="stream-status">Live</span></h3>
+                        <img id="raw-stream" class="stream" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+            <button id="toggle-log" class="btn"><i class="fas fa-terminal"></i> Show Raw Log</button>
+            <div id="log" style="white-space:pre; height:400px; overflow:auto; border:1px solid #ddd;"></div>
+
+            <div class="footer">
+                GarudraNetra &copy; 2025 | Powered by ROS & Node.js
+            </div>
+            <script src="/socket.io/socket.io.js"></script>
+            <script>
+                const socket = io();
+                const log = document.getElementById('log');
+                const detectionTable = document.getElementById('detection-table')?.querySelector('tbody');
+                const telemetryTable = document.getElementById('telemetry-table')?.querySelector('tbody');
+                const detectionVideo = document.getElementById('detection-video');
+                const videoStatus = document.getElementById('video-status');
+                const detectionCount = document.getElementById('detection-count');
+                const fpsCounter = document.getElementById('fps-counter');
+                const toggleVideoBtn = document.getElementById('toggle-video');
+                const toggleLogBtn = document.getElementById('toggle-log');
+                
+                let logVisible = false;
+                let videoPlaying = true;
+                let detectionObjects = 0;
+                let lastFrameTime = Date.now();
+                let frameCount = 0;
+
+                // Video controls
+                toggleVideoBtn.onclick = () => {
+                    videoPlaying = !videoPlaying;
+                    if (videoPlaying) {
+                        detectionVideo.style.display = 'block';
+                        toggleVideoBtn.innerHTML = '<i class="fas fa-pause"></i> Pause';
+                        videoStatus.textContent = 'Live';
+                        videoStatus.className = 'video-status';
+                    } else {
+                        detectionVideo.style.display = 'none';
+                        toggleVideoBtn.innerHTML = '<i class="fas fa-play"></i> Resume';
+                        videoStatus.textContent = 'Paused';
+                        videoStatus.className = 'video-status offline';
+                    }
+                };
+
+                // Log controls
+                toggleLogBtn.onclick = () => {
+                    logVisible = !logVisible;
+                    log.style.display = logVisible ? 'block' : 'none';
+                    toggleLogBtn.innerHTML = logVisible ? '<i class="fas fa-eye-slash"></i> Hide Raw Log' : '<i class="fas fa-terminal"></i> Show Raw Log';
+                };
+
+                // Video stream error handling
+                detectionVideo.onerror = function() {
+                    videoStatus.textContent = 'Offline';
+                    videoStatus.className = 'video-status offline';
+                    console.error('Detection video stream error');
+                };
+
+                detectionVideo.onload = function() {
+                    if (videoPlaying) {
+                        videoStatus.textContent = 'Live';
+                        videoStatus.className = 'video-status';
+                    }
+                };
+
+                // FPS calculation
+                setInterval(() => {
+                    const now = Date.now();
+                    const fps = frameCount / ((now - lastFrameTime) / 1000);
+                    fpsCounter.textContent = `${Math.round(fps)} FPS`;
+                    frameCount = 0;
+                    lastFrameTime = now;
+                }, 1000);
+
+                toggleLogBtn.onclick = () => {
+                    logVisible = !logVisible;
+                    log.style.display = logVisible ? 'block' : 'none';
+                    toggleLogBtn.textContent = logVisible ? 'Hide Raw Log' : 'Show Raw Log';
+                };
+
+                function formatTimestamp(ts) {
+                    if (!ts) return '';
+                    const d = new Date(ts * 1000);
+                    return d.toLocaleString();
+                }
+
+                function renderDetectionTable(table, data) {
+                    table.innerHTML = '';
+                    if (data.class) {
+                        // Handle class with or without ID
+                        const [cls, id] = data.class.includes('|id=') ? data.class.split('|id=') : [data.class, null];
+                        table.innerHTML += `<tr><th>Object Class</th><td><span class="detection-class">${cls}</span></td></tr>`;
+                        if (id) table.innerHTML += `<tr><th>Track ID</th><td><span class="track-id">${id}</span></td></tr>`;
+                    }
+                    if (typeof data.conf !== 'undefined') {
+                        const confClass = data.conf > 0.7 ? 'conf-high' : data.conf > 0.4 ? 'conf-medium' : 'conf-low';
+                        const confPercent = (data.conf * 100).toFixed(1);
+                        table.innerHTML += `<tr><th>Confidence</th><td class="${confClass}">${confPercent}% <div class="conf-bar"><div class="conf-fill" style="width: ${confPercent}%"></div></div></td></tr>`;
+                    }
+                    if (data.bbox && data.bbox.length === 4) {
+                        const width = data.bbox[2] - data.bbox[0];
+                        const height = data.bbox[3] - data.bbox[1];
+                        table.innerHTML += `<tr><th>Bounding Box</th><td>
+                            <div class="bbox-info">
+                                <div>Position: (${data.bbox[0]}, ${data.bbox[1]})</div>
+                                <div>Size: ${width} × ${height}px</div>
+                                <div>Area: ${(width * height).toLocaleString()} px²</div>
+                            </div>
+                        </td></tr>`;
+                    }
+                    if (data.t) {
+                        table.innerHTML += `<tr><th>Detection Time</th><td>${formatTimestamp(data.t)}</td></tr>`;
+                    }
+                    if (data.server_timestamp) {
+                        table.innerHTML += `<tr><th>Server Time</th><td>${formatTimestamp(data.server_timestamp / 1000)}</td></tr>`;
+                    }
+                    
+                    // Add detection statistics
+                    const now = Date.now() / 1000;
+                    const detectionAge = data.t ? (now - data.t).toFixed(1) : 'N/A';
+                    table.innerHTML += `<tr><th>Detection Age</th><td>${detectionAge}s ago</td></tr>`;
+                }
+
+                function renderTelemetryTable(table, data) {
+                    table.innerHTML = '';
+                    if (typeof data.battery_pct !== 'undefined') {
+                        const batClass = data.battery_pct > 20 ? 'battery-high' : 'battery-low';
+                        const batLevel = typeof data.battery_pct === 'number' ? `${data.battery_pct.toFixed(1)}%` : data.battery_pct;
+                        table.innerHTML += `<tr><th>Battery</th><td class="${batClass}">${batLevel}</td></tr>`;
+                    }
+                    if (typeof data.cpu_temp !== 'undefined') {
+                        const tempClass = data.cpu_temp > 70 ? 'battery-low' : 'battery-high';
+                        table.innerHTML += `<tr><th>CPU Temp</th><td class="${tempClass}">${data.cpu_temp.toFixed(1)}°C</td></tr>`;
+                    }
+                    if (typeof data.lat !== 'undefined') {
+                        table.innerHTML += `<tr><th>Latitude</th><td>${data.lat.toFixed(6)}</td></tr>`;
+                    }
+                    if (typeof data.lon !== 'undefined') {
+                        table.innerHTML += `<tr><th>Longitude</th><td>${data.lon.toFixed(6)}</td></tr>`;
+                    }
+                    if (typeof data.alt !== 'undefined') {
+                        table.innerHTML += `<tr><th>Altitude</th><td>${data.alt.toFixed(2)} m</td></tr>`;
+                    }
+                    if (data.t) {
+                        table.innerHTML += `<tr><th>Time</th><td>${formatTimestamp(data.t)}</td></tr>`;
+                    }
+                }
+
+                socket.on('message', (m) => {
+                    const txt = JSON.stringify(m, null, 2);
+                    log.innerText = txt + "\n\n" + log.innerText;
+
+                    if (m.detection) {
+                        frameCount++; // Count frames for FPS calculation
+                        renderDetectionTable(detectionTable, m.detection);
+                        
+                        // Update detection count
+                        const className = m.detection.class ? m.detection.class.split('|id=')[0] : '';
+                        const confidence = m.detection.conf || 0;
+                        
+                        // Count objects (this could be enhanced to track unique objects)
+                        detectionObjects++;
+                        detectionCount.textContent = `${detectionObjects} objects detected`;
+                        
+                        // Reset count periodically to avoid infinite accumulation
+                        if (detectionObjects > 1000) {
+                            detectionObjects = 0;
+                        }
+
+                        // Update detection status indicator
+                        const detectionStatus = document.getElementById('detection-status');
+                        const detectionDot = detectionStatus.querySelector('.status-dot');
+                        const detectionText = detectionStatus.querySelector('span');
+                        
+                        // Color and update based on confidence
+                        if (confidence > 0.7) {
+                            detectionDot.style.background = 'var(--success)';
+                            detectionText.textContent = `YOLO: ${className} (${(confidence * 100).toFixed(0)}%)`;
+                        } else if (confidence > 0.4) {
+                            detectionDot.style.background = 'var(--warning)';
+                            detectionText.textContent = `YOLO: ${className} (${(confidence * 100).toFixed(0)}%)`;
+                        } else {
+                            detectionDot.style.background = 'var(--danger)';
+                            detectionText.textContent = `YOLO: ${className} (${(confidence * 100).toFixed(0)}%)`;
+                        }
+                        
+                        // Flash effect for new detection
+                        detectionDot.style.animation = 'none';
+                        setTimeout(() => {
+                            detectionDot.style.animation = 'pulse 1s ease-in-out';
+                        }, 10);
+
+                        // Update page title with latest detection
+                        if (className) {
+                            document.title = `GarudraNetra GCS - ${className} detected (${(confidence * 100).toFixed(0)}%)`;
+                            setTimeout(() => {
+                                document.title = 'GarudraNetra GCS';
+                            }, 3000);
+                        }
+                    }
+                    
+                    if (m.telemetry) {
+                        // Update enhanced telemetry display
+                        if (typeof updateTelemetryDisplay === 'function') {
+                            updateTelemetryDisplay(m.telemetry);
+                        }
+                        
+                        // Also update legacy table for compatibility
+                        if (telemetryTable) {
+                            renderTelemetryTable(telemetryTable, m.telemetry);
+                        }
+                        
+                        // Update telemetry status indicator
+                        const telemetryStatus = document.getElementById('telemetry-status');
+                        if (telemetryStatus) {
+                            const telemetryDot = telemetryStatus.querySelector('.status-dot');
+                            if (telemetryDot) {
+                                telemetryDot.style.background = 'var(--success)';
+                                telemetryDot.style.animation = 'pulse 0.5s ease-in-out';
+                            }
+                        }
+                    }
+                    
+                    // Update connection status
+                    const connectionStatus = document.getElementById('connection-status');
+                    const connectionDot = connectionStatus.querySelector('.status-dot');
+                    connectionDot.style.background = 'var(--success)';
+                });
+
+                // Handle tracked detections (new enhanced format)
+                socket.on('detectionTracked', (detection) => {
+                    console.log('🎯 New tracked detection:', detection);
+                    
+                    // Handle in dashboard if available
+                    if (typeof handleNewDetection === 'function') {
+                        handleNewDetection(detection);
+                    }
+                });
+
+                // Initialize dashboard when socket connects
+                socket.on('connect', () => {
+                    console.log('🔌 Socket connected, initializing dashboard');
+                    if (typeof initObjectDashboard === 'function') {
+                        initObjectDashboard();
+                    }
+                });
+
+                // Initialize collapsible for legacy telemetry
+                const legacyTelemetryHeader = document.getElementById('legacy-telemetry-header');
+                const legacyTelemetryContent = document.getElementById('legacy-telemetry-content');
+                if (legacyTelemetryHeader && legacyTelemetryContent) {
+                    legacyTelemetryHeader.addEventListener('click', function() {
+                        const isCollapsed = legacyTelemetryContent.style.display === 'none';
+                        if (isCollapsed) {
+                            legacyTelemetryContent.style.display = 'block';
+                            legacyTelemetryHeader.classList.remove('collapsed');
+                        } else {
+                            legacyTelemetryContent.style.display = 'none';
+                            legacyTelemetryHeader.classList.add('collapsed');
+                        }
+                    });
+                }
+
+                // Set stream URLs
+                document.getElementById("raw-stream").src = CAMERA_STREAM;
+
+                // Collapsible raw video streams functionality
+                const rawStreamsHeader = document.getElementById('raw-streams-header');
+                const rawStreamsContent = document.getElementById('raw-streams-content');
+                
+                rawStreamsHeader.addEventListener('click', function() {
+                    const isCollapsed = rawStreamsContent.classList.contains('collapsed');
+                    
+                    if (isCollapsed) {
+                        rawStreamsContent.classList.remove('collapsed');
+                        rawStreamsHeader.classList.remove('collapsed');
+                    } else {
+                        rawStreamsContent.classList.add('collapsed');
+                        rawStreamsHeader.classList.add('collapsed');
+                    }
+                });
+
+                // Check stream connection
+                const streamImages = document.querySelectorAll('.stream');
+                streamImages.forEach(img => {
+                    img.onerror = function () {
+                        const statusLabel = this.parentElement.querySelector('.stream-status');
+                        if (statusLabel) {
+                            statusLabel.textContent = 'Offline';
+                            statusLabel.style.background = 'var(--danger)';
+                        }
+                    };
+
+                    img.onload = function () {
+                        const statusLabel = this.parentElement.querySelector('.stream-status');
+                        if (statusLabel) {
+                            statusLabel.textContent = 'Live';
+                            statusLabel.style.background = 'var(--success)';
+                        }
+                    };
+                });
+            </script>
+            
+            <!-- Enhanced Telemetry Display -->
+            <script src="telemetry.js"></script>
+            
+            <!-- Object Detection Dashboard -->
+            <script src="dashboard.js"></script>
 </body>
 
 </html>
