@@ -7,7 +7,8 @@ const fs = require('fs');
 const ObjectTracker = require('./object_tracker');
 
 // ✅ Define IPs
-const JETSON_IP = "10.2.61.2";   // Jetson Nano running ROS web_video_server
+// const JETSON_IP = "10.2.61.2"; 
+const JETSON_IP = "10.2.29.114";  // Jetson Nano running ROS web_video_server
 const GCS_IP = "0.0.0.0";           // Listen on all interfaces (or replace with your GCS host IP)
 // const GCS_IP = "10.204.19.196"; // can use this, but keep changing, so avoid it
 
