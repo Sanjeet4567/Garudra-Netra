@@ -267,6 +267,12 @@
             font-size: 0.7rem;
             font-family: monospace;
         }
+        
+        .track-id.na {
+            background: var(--text-light);
+            color: white;
+            font-style: italic;
+        }
 
         .bbox-info {
             font-family: monospace;
@@ -621,7 +627,10 @@
                         // Handle class with or without ID
                         const [cls, id] = data.class.includes('|id=') ? data.class.split('|id=') : [data.class, null];
                         table.innerHTML += `<tr><th>Object Class</th><td><span class="detection-class">${cls}</span></td></tr>`;
-                        if (id) table.innerHTML += `<tr><th>Track ID</th><td><span class="track-id">${id}</span></td></tr>`;
+                        // Always show Track ID row to prevent layout shift
+                        const trackIdClass = id ? 'track-id' : 'track-id na';
+                        const trackIdValue = id || 'N/A';
+                        table.innerHTML += `<tr><th>Track ID</th><td><span class="${trackIdClass}">${trackIdValue}</span></td></tr>`;
                     }
                     if (typeof data.conf !== 'undefined') {
                         const confClass = data.conf > 0.7 ? 'conf-high' : data.conf > 0.4 ? 'conf-medium' : 'conf-low';
