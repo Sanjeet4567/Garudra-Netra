@@ -8,6 +8,7 @@ let detectedObjects = [];
 let dashboardFilters = {
     class: 'all',
     timeRange: '24h',
+    minConfidence: 0.5,
     showMap: true
 };
 
@@ -21,7 +22,7 @@ function initObjectDashboard() {
         dashboardContainer = document.createElement('div');
         dashboardContainer.id = 'object-dashboard';
         dashboardContainer.className = 'card';
-        dashboardContainer.style.display = 'none'; // Hidden by default
+        dashboardContainer.style.display = 'block'; // Visible by default
         
         // Insert after telemetry section
         const telemetrySection = document.querySelector('.card');
@@ -60,6 +61,16 @@ function renderDashboard() {
                         <option value="24h" selected>Last 24 Hours</option>
                         <option value="7d">Last 7 Days</option>
                         <option value="all">All Time</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Min Confidence:</label>
+                    <select id="confidence-filter" onchange="updateDashboardFilter('minConfidence', this.value)">
+                        <option value="0">All (0%)</option>
+                        <option value="0.3">Low (30%)</option>
+                        <option value="0.5" selected>Medium (50%)</option>
+                        <option value="0.7">High (70%)</option>
+                        <option value="0.9">Very High (90%)</option>
                     </select>
                 </div>
                 <div class="filter-group">
@@ -166,6 +177,12 @@ function filterObjects() {
         
         const cutoff = now - timeRanges[dashboardFilters.timeRange];
         filtered = filtered.filter(obj => obj.timestamp >= cutoff);
+    }
+    
+    // Filter by confidence
+    if (dashboardFilters.minConfidence) {
+        filtered = filtered.filter(obj => 
+            obj.object.confidence >= parseFloat(dashboardFilters.minConfidence));
     }
     
     return filtered;
@@ -296,33 +313,9 @@ function handleNewDetection(detectionData) {
         updateDashboardDisplay();
         updateClassFilter();
         
-        // Show notification
-        showDetectionNotification(detectionData);
-        
+        // Notifications removed - just log to console
         console.log(`🎯 New object tracked: ${detectionData.object.class} at ${detectionData.location.latitude}, ${detectionData.location.longitude}`);
     }
-}
-
-function showDetectionNotification(detection) {
-    // Create notification element
-    const notification = document.createElement('div');
-    notification.className = 'detection-notification';
-    notification.innerHTML = `
-        <div class="notification-content">
-            <strong>🎯 New Detection!</strong><br>
-            ${detection.object.class} (${(detection.object.confidence * 100).toFixed(1)}%)
-            ${detection.location.latitude ? `<br>📍 ${detection.location.latitude.toFixed(4)}, ${detection.location.longitude.toFixed(4)}` : ''}
-        </div>
-    `;
-    
-    document.body.appendChild(notification);
-    
-    // Auto-remove after 5 seconds
-    setTimeout(() => {
-        if (notification.parentNode) {
-            notification.parentNode.removeChild(notification);
-        }
-    }, 5000);
 }
 
 // CSS Styles for dashboard
@@ -491,20 +484,6 @@ function addDashboardStyles() {
         .battery-good { color: #4CAF50; }
         .battery-medium { color: #FF9800; }
         .battery-low { color: #F44336; }
-        
-        .detection-notification {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: #2a2a2a;
-            border: 1px solid #4CAF50;
-            border-radius: 5px;
-            padding: 15px;
-            color: #fff;
-            z-index: 1000;
-            max-width: 300px;
-            animation: slideIn 0.3s ease-out;
-        }
         
         @keyframes slideIn {
             from { transform: translateX(100%); opacity: 0; }
