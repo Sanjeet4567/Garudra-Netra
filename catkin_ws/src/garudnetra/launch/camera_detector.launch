@@ -1,0 +1,5 @@
+<launch>
+  <node pkg="garudnetra" type="camera_node.py" name="camera_node" output="screen"/>
+  <node pkg="garudnetra" type="detector_motion.py" name="detector_motion" output="screen"/>
+</launch>
+

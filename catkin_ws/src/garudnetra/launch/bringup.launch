@@ -1,0 +1,35 @@
+<launch>
+  <!-- Camera -->
+  <node pkg="garudnetra" type="camera_node.py" name="camera_node" output="screen">
+    <param name="width" value="1280" />
+    <param name="height" value="720" />
+    <param name="fps" value="30" />
+    <param name="use_csi" value="true" />
+  </node>
+
+  <!-- choose one of: darknet_bridge OR detector_motion -->
+  <!-- If you're using darknet_ros (recommended for YOLO), run darknet_ros separately and use darknet_bridge -->
+  <node pkg="garudnetra" type="darknet_bridge.py" name="darknet_bridge" output="screen" />
+
+  <!-- fallback simple detector -->
+  <node pkg="garudnetra" type="detector_motion.py" name="detector_motion" output="screen" />
+
+  <!-- tracker -->
+  <node pkg="garudnetra" type="tracker_node.py" name="tracker_node" output="screen" />
+
+  <!-- telemetry (mavros) -->
+  <node pkg="garudnetra" type="telemetry_node.py" name="telemetry_node" output="screen" />
+
+  <!-- mission logger -->
+  <node pkg="garudnetra" type="mission_logger.py" name="mission_logger" output="screen" />
+
+  <!-- uploader to MERN GCS -->
+  <node pkg="garudnetra" type="uploader.py" name="uploader" output="screen">
+    <param name="gcs_http" value="http://10.2.10.34:5000/api/telemetry" />
+    <param name="gcs_ws"   value="ws://10.2.10.34:5000/ws" />
+  </node>
+
+  <!-- optionally run web_video_server (installed via apt) to provide MJPEG for frontend -->
+  <node pkg="web_video_server" type="web_video_server" name="web_video_server" output="screen"/>
+</launch>
+

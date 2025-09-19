@@ -1,0 +1,8 @@
+prefix=/home/ankitjetson/catkin_ws/devel
+
+Name: drone_csi_cam
+Description: Description of drone_csi_cam
+Version: 0.0.0
+Cflags: 
+Libs: -L${prefix}/lib 
+Requires: 

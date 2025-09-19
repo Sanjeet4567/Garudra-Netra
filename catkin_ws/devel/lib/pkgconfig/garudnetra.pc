@@ -1,0 +1,8 @@
+prefix=/home/ankitjetson/catkin_ws/devel
+
+Name: garudnetra
+Description: Description of garudnetra
+Version: 0.0.0
+Cflags: -I/home/ankitjetson/catkin_ws/devel/include
+Libs: -L${prefix}/lib 
+Requires: cv_bridge darknet_ros_msgs geometry_msgs image_transport mavros message_runtime rospy sensor_msgs std_msgs
